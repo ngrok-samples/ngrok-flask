@@ -28,11 +28,12 @@ def test_defaults_to_server_name_then_5000(app, opened):
     assert [upstream for _, upstream in opened] == ["http://127.0.0.1:5000", "http://127.0.0.1:8080"]
 
 
-def test_ssl_context_forwards_to_https(app, opened):
-    ngrok_flask.run(app, ssl_context="adhoc")
+def test_ssl_context_is_rejected_because_ngrok_serves_https(app, opened):
+    with pytest.raises(ValueError, match="ngrok already serves your app over HTTPS"):
+        ngrok_flask.run(app, ssl_context="adhoc")
 
-    assert opened[0][1] == "https://127.0.0.1:5000"
-    assert app.served[0]["ssl_context"] == "adhoc"
+    assert opened == []
+    assert app.served == []
 
 
 # Red if the reloader's child opens a second endpoint, which ngrok rejects (ERR_NGROK_334).

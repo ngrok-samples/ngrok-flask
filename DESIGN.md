@@ -240,9 +240,11 @@ Ranked by how bad the failure is and how likely a user hits it.
 1. **Built.** `flask ngrok run` and `run()`, with the reloader rule, config, `forwarded_headers`,
    and the debug-mode warning. This covers the dev loop, which is what the search traffic wants.
    Config is `app.config` (`NGROK_*` keys, unknown ones raise), `run()` keyword arguments, and
-   `flask ngrok run --url`. Verified live: reloads keep the URL, basic-auth policy, `--url`,
-   `--cert adhoc`, a spoofed `X-Forwarded-Host` ignored with `ProxyFix`, a missing authtoken
-   fails before the server starts, and Ctrl+C takes the URL offline (`ERR_NGROK_3200`).
+   `flask ngrok run --url`. `--cert` and `ssl_context` raise: like the sibling libraries, ngrok
+   talks plain HTTP to the app on this machine, so local HTTPS would only add a self-signed
+   certificate to trust. Verified live: reloads keep the URL, basic-auth policy, `--url`, a
+   spoofed `X-Forwarded-Host` ignored with `ProxyFix`, `--cert` and a missing authtoken both
+   fail before the server starts, and Ctrl+C takes the URL offline (`ERR_NGROK_3200`).
 2. The Gunicorn hooks and in-worker detection.
 3. Publish to PyPI through trusted publishing, then the surfaces in CENG-118 to CENG-122.
 

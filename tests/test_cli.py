@@ -63,5 +63,5 @@ def test_invalid_settings_fail_before_the_server_starts(invoke, opened):
     result, served = invoke(["ngrok", "run"], config={"NGROK_POLICY": "x"})
 
     assert result.exit_code != 0
-    assert "NGROK_POLICY" in str(result.exception)
+    assert "NGROK_POLICY" in result.output
     assert served == []

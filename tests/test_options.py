@@ -80,19 +80,22 @@ def test_forwarded_headers_rejects_a_policy_that_isnt_a_document():
 
 
 @pytest.mark.parametrize(
-    "host, https, expected",
+    "host, expected",
     [
-        ("127.0.0.1", False, "http://127.0.0.1:5000"),
-        ("0.0.0.0", False, "http://127.0.0.1:5000"),
-        ("::", False, "http://[::1]:5000"),
-        ("localhost", True, "https://localhost:5000"),
+        ("127.0.0.1", "http://127.0.0.1:5000"),
+        ("0.0.0.0", "http://127.0.0.1:5000"),
+        ("::", "http://[::1]:5000"),
+        ("localhost", "http://localhost:5000"),
     ],
 )
-def test_upstream_url(host, https, expected):
-    assert upstream_url(host, 5000, https) == expected
+def test_upstream_url(host, expected):
+    assert upstream_url(host, 5000, False) == expected
 
 
-@pytest.mark.parametrize("host, port", [("unix:///tmp/app.sock", 5000), ("127.0.0.1", 0)])
-def test_upstream_url_rejects_addresses_ngrok_cant_reach(host, port):
+@pytest.mark.parametrize(
+    "host, port, https",
+    [("unix:///tmp/app.sock", 5000, False), ("127.0.0.1", 0, False), ("127.0.0.1", 5000, True)],
+)
+def test_upstream_url_rejects_addresses_ngrok_shouldnt_forward_to(host, port, https):
     with pytest.raises(ValueError):
-        upstream_url(host, port, False)
+        upstream_url(host, port, https)

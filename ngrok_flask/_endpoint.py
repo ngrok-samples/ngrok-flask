@@ -136,6 +136,13 @@ def with_forwarded_headers(policy: Optional[str]) -> str:
 
 def upstream_url(host: str, port: int, https: bool) -> str:
     """Where ngrok sends traffic: the address the dev server binds, reachable from this machine."""
+    if https:
+        # As in the sibling libraries, ngrok talks plain HTTP to the app on this machine. Local
+        # HTTPS adds nothing behind ngrok and would mean trusting a self-signed certificate.
+        raise ValueError(
+            "ngrok already serves your app over HTTPS, and connects to it over HTTP on this "
+            "machine. Run the dev server without a certificate (drop --cert or ssl_context)."
+        )
     if host.startswith("unix://"):
         raise ValueError("ngrok-flask can't forward to a Unix socket. Pass a host and port instead.")
     if port == 0:
@@ -146,7 +153,7 @@ def upstream_url(host: str, port: int, https: bool) -> str:
         host = "::1"
     if ":" in host:
         host = f"[{host}]"
-    return f"{'https' if https else 'http'}://{host}:{port}"
+    return f"http://{host}:{port}"
 
 
 # Session and listener for each endpoint this process opened. The SDK closes an endpoint when
@@ -174,10 +181,6 @@ def open_endpoint(options: Options, upstream: str) -> str:
         policy = with_forwarded_headers(options.traffic_policy) if options.forwarded_headers else options.traffic_policy
         if policy:
             builder = builder.traffic_policy(policy)
-        if upstream.startswith("https://"):
-            # The dev server's certificate is self-signed (--cert adhoc) or local, and ngrok
-            # connects to it over loopback.
-            builder = builder.verify_upstream_tls(False)
         return session, await builder.listen_and_forward(upstream)
 
     session, listener = asyncio.run(connect())

@@ -68,9 +68,9 @@ def run(
         sn_host, _, sn_port = (app.config.get("SERVER_NAME") or "").partition(":")
         bind_host = host or sn_host or "127.0.0.1"
         bind_port = int(port) if port or port == 0 else int(sn_port or 5000)
-        https = options.get("ssl_context") is not None
+        upstream = upstream_url(bind_host, bind_port, options.get("ssl_context") is not None)
 
-        public_url = open_endpoint(resolved, upstream_url(bind_host, bind_port, https))
+        public_url = open_endpoint(resolved, upstream)
         announce(public_url, debug_on)
 
     app.run(host=host, port=port, debug=debug, load_dotenv=load_dotenv, **options)

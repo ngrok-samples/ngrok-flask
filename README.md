@@ -20,7 +20,7 @@ Get your authtoken from the [ngrok dashboard](https://dashboard.ngrok.com/get-st
 
 ### `flask ngrok run`
 
-`flask ngrok run` is `flask run` with a public URL. It takes every `flask run` option (`--debug`, `--port`, `--host`, `--cert`, and the rest) and reads the same environment variables, such as `FLASK_RUN_PORT`. Installing the package adds the command, so your app's code doesn't change.
+`flask ngrok run` is `flask run` with a public URL. It takes every `flask run` option (`--debug`, `--port`, `--host`, and the rest, except `--cert`) and reads the same environment variables, such as `FLASK_RUN_PORT`. Installing the package adds the command, so your app's code doesn't change.
 
 With `--debug`, the URL stays the same while the reloader restarts your app on every save.
 
@@ -100,7 +100,7 @@ Gunicorn support is planned but not built yet. Don't open an endpoint at import 
 
 - HTTP endpoints only. TCP and TLS URLs raise an error.
 - The server needs a fixed port. Port `0` and Unix sockets raise an error, because ngrok can't know where to send traffic.
-- With `--cert`, ngrok connects to your app over HTTPS and skips certificate verification, since a local dev certificate is usually self-signed.
+- `--cert` and `ssl_context` raise an error. ngrok already serves your URL over HTTPS and connects to your app over HTTP on your machine, so the dev server doesn't need a certificate.
 - No binding (internal or Kubernetes endpoints) until the Python SDK supports it.
 
 ## How it works
