@@ -1,6 +1,6 @@
 [project]
 name = "ngrok-flask"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Run a Flask app on a public ngrok URL, with Traffic Policy, from the command that starts it."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
@@ -27,3 +27,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["ngrok_flask"]
+
+[tool.setuptools.dynamic]
+# One source for the version, also sent to ngrok as client_info.
+version = { attr = "ngrok_flask._version.__version__" }
