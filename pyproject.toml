@@ -1,0 +1,29 @@
+[project]
+name = "ngrok-flask"
+version = "0.1.0"
+description = "Run a Flask app on a public ngrok URL, with Traffic Policy, from the command that starts it."
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+requires-python = ">=3.9"
+dependencies = [
+    "ngrok>=1.4.0",
+    "flask>=3.0.0",
+    # 3.0.3 stopped serving the debugger's console to requests whose Host isn't local.
+    "werkzeug>=3.0.3",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.entry-points."flask.commands"]
+ngrok = "ngrok_flask.cli:ngrok_group"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["ngrok_flask"]
