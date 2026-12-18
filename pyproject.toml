@@ -4,7 +4,7 @@ dynamic = ["version"]
 description = "Run a Flask app on a public ngrok URL, with Traffic Policy, from the command that starts it."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = [
     "ngrok>=1.4.0",
     "flask>=3.0.0",
