@@ -9,7 +9,7 @@ from flask.cli import ScriptInfo, pass_script_info, run_command
 from flask.helpers import get_debug_flag
 from werkzeug.serving import is_running_from_reloader
 
-from ._endpoint import announce, open_endpoint, resolve_options, upstream_url
+from ._endpoint import announce, describe_error, open_endpoint, resolve_options, upstream_url
 
 
 @pass_script_info
@@ -22,9 +22,7 @@ def _run(info: ScriptInfo, url: Optional[str], **run_kwargs: Any) -> None:
             upstream = upstream_url(run_kwargs["host"], run_kwargs["port"], run_kwargs["cert"] is not None)
             public_url = open_endpoint(options, upstream)
         except (ValueError, TypeError, NotImplementedError) as err:
-            # The SDK reports ngrok errors (no authtoken, URL already online) as
-            # ValueError(summary, detail, code); ours have just a message.
-            raise click.ClickException(" ".join(str(arg) for arg in err.args[1:] or err.args)) from None
+            raise click.ClickException(describe_error(err)) from None
         announce(public_url, get_debug_flag())
     click.get_current_context().invoke(run_command, **run_kwargs)
 

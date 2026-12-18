@@ -2,13 +2,15 @@
 
 The endpoint opens from the command that starts the server, never at import: Flask has no
 "server started" hook, and opening at import breaks in two of the three ways a Flask app runs
-(see DESIGN.md). Two entry points:
+(see DESIGN.md). Three entry points:
 
 - `flask ngrok run`: `flask run`, plus the URL. Registered through the `flask.commands` entry
   point, so it's there once the package is installed.
 - `ngrok_flask.run(app)`: a drop-in for `app.run()`, for `python app.py`.
+- `ngrok_flask.gunicorn.when_ready(...)`: a Gunicorn hook that opens one endpoint from the
+  master process. See that module.
 
-Both open the endpoint only outside Werkzeug's reloader child. With the reloader on, the
+The first two open the endpoint only outside Werkzeug's reloader child. With the reloader on, the
 parent process holds the endpoint and never restarts, so the URL survives every code reload.
 
 Settings come from `app.config` (NGROK_URL, NGROK_POOLING, NGROK_TRAFFIC_POLICY,
@@ -19,6 +21,7 @@ authtoken comes from the NGROK_AUTHTOKEN environment variable.
 from __future__ import annotations
 
 import os
+import sys
 from typing import Any, Optional
 
 from flask import Flask
@@ -48,6 +51,14 @@ def run(
 ) -> None:
     """`app.run()`, with the app on a public ngrok URL. Takes `app.run()`'s arguments, plus
     the ngrok settings, which override `app.config`."""
+    # Reached under Gunicorn only when run() sits outside an `if __name__ == "__main__"` guard.
+    # Each worker would open its own endpoint for the same URL and start a dev server.
+    if "gunicorn.arbiter" in sys.modules:
+        raise RuntimeError(
+            "ngrok_flask.run() starts Flask's dev server, so it doesn't belong under Gunicorn. "
+            "Call it inside `if __name__ == \"__main__\":`, and open the endpoint for Gunicorn with "
+            "ngrok_flask.gunicorn.when_ready in gunicorn.conf.py."
+        )
     # app.run() does nothing under the flask CLI (it would block the command), so neither do we.
     if os.environ.get("FLASK_RUN_FROM_CLI") != "true" and not is_running_from_reloader():
         resolved = resolve_options(

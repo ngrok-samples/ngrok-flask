@@ -188,6 +188,12 @@ def open_endpoint(options: Options, upstream: str) -> str:
     return listener.url()
 
 
+def describe_error(err: Exception) -> str:
+    """One readable message. The SDK reports ngrok errors (no authtoken, URL already online)
+    as ValueError(summary, detail, code); ours have just a message."""
+    return " ".join(str(arg) for arg in err.args[1:] or err.args)
+
+
 def announce(url: str, debug: bool) -> None:
     click.echo(f" * ngrok URL: {url}")
     if debug:

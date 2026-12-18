@@ -175,9 +175,9 @@ Hook into the commands that start the server, not the app import.
 2. **`ngrok_flask.run(app, **run_kwargs)`** for `python app.py` users. A drop-in for
    `app.run()`. It opens the endpoint only when `WERKZEUG_RUN_MAIN != "true"`, then calls
    `app.run()` with the same arguments.
-3. **`ngrok_flask.gunicorn`** for Gunicorn. `when_ready` and `on_exit` hooks to import into
-   `gunicorn.conf.py`. They open one endpoint from the master to the address Gunicorn actually
-   bound.
+3. **`ngrok_flask.gunicorn`** for Gunicorn. A `when_ready` hook to set in `gunicorn.conf.py`.
+   It opens one endpoint from the master to the address Gunicorn actually bound. (An `on_exit`
+   hook turned out to be unnecessary; see Phasing.)
 
 All three share one config and one builder path (`SessionBuilder` → `http_endpoint()` →
 `listen_and_forward()`), with `client_info("ngrok-flask", version)`.
@@ -245,7 +245,23 @@ Ranked by how bad the failure is and how likely a user hits it.
    certificate to trust. Verified live: reloads keep the URL, basic-auth policy, `--url`, a
    spoofed `X-Forwarded-Host` ignored with `ProxyFix`, `--cert` and a missing authtoken both
    fail before the server starts, and Ctrl+C takes the URL offline (`ERR_NGROK_3200`).
-2. The Gunicorn hooks and in-worker detection.
+2. **Built.** `ngrok_flask.gunicorn.when_ready(**settings)` returns a `when_ready` hook. Settings
+   are arguments, checked when Gunicorn reads its config. No `on_exit` hook: the endpoint
+   closes with the master. `run()` raises when `gunicorn.arbiter` is loaded. Verified live:
+   - 4 workers share the requests, with `-b 127.0.0.1:0` (the hook reads the bound port).
+   - The URL survives `HUP`, a `kill -9` of a worker, and `--max-requests 3` recycling 20
+     workers. Forked workers exiting don't close the master's endpoint.
+   - `TERM` and Ctrl+C take it offline (`ERR_NGROK_3200`).
+   - A missing authtoken, a Unix-socket-only bind, and bad settings stop Gunicorn with a
+     message, exit 1.
+   - `USR2` without pooling: the new master stops with `ERR_NGROK_334`, and the old keeps
+     serving. With `pooling=True`, the upgrade works.
+   - Risk 5 confirmed: a worker that uses the ngrok SDK itself hangs at `connect` after the
+     master started the SDK (it works without the hook). Documented. If it matters, the hook
+     could hold the endpoint in a separately spawned helper process instead of the master.
+   - Load: 1,000 requests at concurrency 20 ran at 374 requests/s, all 200s. The master used
+     0.09 CPU-seconds for them, and 0.22 for 20 MB of responses. The master isn't the
+     bottleneck.
 3. Publish to PyPI through trusted publishing, then the surfaces in CENG-118 to CENG-122.
 
 ## Reproducing
